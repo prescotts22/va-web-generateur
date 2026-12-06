@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VA WEB GENERATEUR — US / FR</title>
+<style>
+ :root{
+  --bg:#071a3d; --card:rgba(7,24,58,.82); --line:rgba(125,190,255,.34); --text:#f5fbff;
+  --muted:#c5d8f2; --soft:rgba(35,91,155,.34); --shadow:0 8px 28px rgba(0,0,0,.28); --accent:#5bbcff;
+}
+*{box-sizing:border-box}
+
+/* Fond Animé IA Canvas */
+.bg-slideshow{position:fixed;inset:0;z-index:-5;overflow:hidden;background:#030712}
+#aiCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+
+.bg-slideshow::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at center, transparent 20%, rgba(0,0,0,0.5) 100%), 
+             linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.6));
+  pointer-events:none;
+}
+
+/* Contrôle du fond IA */
+.bg-controls{position:fixed;top:16px;right:16px;z-index:20;display:flex;gap:8px;align-items:center;}
+.bg-change{
+  border:1px solid rgba(255,255,255,.38);background:rgba(10,20,40,.8);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;
+  padding:9px 15px;border-radius:999px;font-weight:700;cursor:pointer;
+  font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:all .3s ease;
+}
+.bg-change:hover{transform:translateY(-2px);background:rgba(30,55,95,.95)}
+
+.bg-label{
+  position:fixed;right:18px;bottom:16px;z-index:20;padding:7px 14px;
+  border-radius:999px;background:rgba(0,0,0,.65);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:700;
+  pointer-events:none;border:1px solid rgba(255,255,255,.2);
+}
+
+body{margin:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",Inter,Segoe UI,Arial,sans-serif;color:var(--text);background:var(--bg);transition:color .6s ease, background .6s ease} 
+.container{position:relative;z-index:2;max-width:1200px;margin:auto;padding:28px 22px 50px}
+
+header{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:all .6s ease;
+}
+.header-top{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;
+}
+h1{margin:0 0 5px;font-size:25px}.subtitle{color:var(--muted);font-size:14px;transition:color .6s ease}
+
+/* Bouton Switch Animé US / FR */
+.lang-switcher{
+  display:inline-flex;align-items:center;background:rgba(0,0,0,0.35);
+  border:1px solid var(--line);border-radius:999px;padding:4px;position:relative;
+  box-shadow:0 4px 16px rgba(0,0,0,0.25);
+}
+.lang-pill{
+  position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);
+  background:var(--accent);border-radius:999px;opacity:0.28;
+  transition:transform .38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events:none;
+}
+.lang-switcher[data-lang="FR"] .lang-pill{
+  transform:translateX(100%);
+}
+.lang-btn{
+  position:relative;z-index:2;border:none;background:transparent;color:var(--text);
+  padding:8px 18px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer;
+  display:flex;align-items:center;gap:7px;transition:transform .25s ease, color .3s ease;
+}
+.lang-btn:hover{transform:scale(1.05);filter:none}
+.lang-btn.active .flag-icon{
+  display:inline-block;
+  animation: flagWave 0.6s ease;
+}
+@keyframes flagWave {
+  0% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.3) rotate(-12deg); }
+  50% { transform: scale(1.25) rotate(10deg); }
+  75% { transform: scale(1.15) rotate(-6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.notice{margin-top:15px;padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.5;transition:all .6s ease}
+.section-title{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:24px 0 10px;font-weight:700;transition:color .6s ease}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;
+  box-shadow:var(--shadow);min-height:150px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:all .4s ease;
+}
+.card.compact{min-height:auto}
+.card h2{font-size:15px;margin:0 0 10px}.desc{font-size:12px;color:var(--muted);margin-bottom:10px;transition:color .6s ease}
+button,.link-btn{
+  border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:9px;
+  padding:9px 13px;cursor:pointer;font-weight:600;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:all .2s ease
+}
+button:hover,.link-btn:hover{filter:brightness(1.25);transform:scale(1.02)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.output{
+  margin-top:10px;padding:10px 11px;background:var(--soft);border-radius:10px;
+  border:1px solid var(--line);min-height:42px;font-size:13px;line-height:1.5;transition:all .4s ease;word-break:break-word; white-space: pre-line;
+  display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+}
+#quickLinkBox{
+  justify-content:flex-start;
+  align-items:center;
+  gap:10px;
+}
+.quick-link-input{
+  flex:1;min-width:220px;border-radius:8px;padding:7px 10px;
+  border:1px solid var(--line);background:rgba(0,0,0,0.28);color:var(--text);font-size:13px;
+}
+.quick-link-input:focus{outline:none;border-color:var(--accent);}
+.quick-link-saved{
+  font-size:11px;color:#2ecc71;font-weight:600;white-space:nowrap;
+}
+.copy-text{flex:1; user-select:all;}
+.copy{
+  padding:5px 10px;font-size:12px;min-width:40px;border-radius:6px;flex-shrink:0;
+  transition:transform .25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color .3s ease, border-color .3s ease;
+}
+@keyframes popBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22) rotate(-4deg); }
+  70% { transform: scale(1.08) rotate(3deg); }
+  100% { transform: scale(1.12) rotate(0deg); }
+}
+.copy.copied{
+  animation: popBounce 0.45s ease forwards;
+  background:rgba(46, 204, 113, 0.28);border-color:#2ecc71;color:#2ecc71;
+  box-shadow:0 0 12px rgba(46, 204, 113, 0.35);
+}
+
+/* Styles pour la rotation d'IP */
+.ip-toolbar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+.ip-left{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+}
+.current-ip-box{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:999px;
+  background:rgba(0,0,0,0.28);border:1px solid var(--line);
+  font-size:13px;font-weight:700;
+}
+.current-ip-val{
+  color:var(--accent);font-family:monospace;font-size:13px;
+}
+.ip-history-box{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:7px 12px;border-radius:12px;
+  background:rgba(0,0,0,0.22);border:1px solid var(--line);
+  font-size:12px;
+}
+.ip-history-title{
+  color:var(--muted);font-weight:700;white-space:nowrap;
+}
+.ip-history-list{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.ip-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:999px;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);
+  font-family:monospace;font-size:11px;
+}
+.ip-chip.latest{
+  border-color:#2ecc71;color:#a7f3d0;background:rgba(46,204,113,0.14);
+}
+.btn-rotate{
+  background:rgba(56, 189, 248, 0.22);border-color:var(--accent);font-weight:700;
+}
+.btn-rotate.rotating .spin-icon{
+  display:inline-block;animation:spin360 0.8s linear infinite;
+}
+@keyframes spin360 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.status-badge{
+  font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+  background:rgba(0,0,0,0.25);border:1px solid var(--line);
+}
+.status-badge.success{
+  color:#2ecc71;border-color:#2ecc71;background:rgba(46, 204, 113, 0.15);
+}
+.status-badge.error{
+  color:#ff6b6b;border-color:#ff6b6b;background:rgba(255, 107, 107, 0.15);
+}
+
+select{border:1px solid var(--line);border-radius:99px;padding:9px 12px;background:var(--card);color:var(--text);transition:all .6s ease;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px;transition:color .6s ease}
+
+.mode-flash {
+  animation: cardPulse 0.4s ease;
+}
+@keyframes cardPulse {
+  0% { transform: scale(0.99); opacity: 0.75; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media(max-width:850px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){
+  .grid{grid-template-columns:1fr}
+  .bg-controls{top:10px;right:10px}
+  .bg-change span{display:none}
+  .bg-label{bottom:10px;right:10px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-slideshow" aria-hidden="true">
+  <canvas id="aiCanvas"></canvas>
+</div>
+
+<!-- Contrôle du fond IA -->
+<div class="bg-controls">
+  <button id="changeAiBg" class="bg-change" type="button" title="Changer le fond IA animé">✨ <span>Changer Fond IA</span></button>
+</div>
+
+<div id="bgLabel" class="bg-label">Fond IA : Actif</div>
+
+<div class="container">
+<header>
+  <div class="header-top">
+    <div>
+      <h1>VA WEB GENERATEUR</h1>
+      <div class="subtitle">Bios Esthétiques · Légendes · CTA · Hooks Viraux · Rotation IP · US 🇺🇸 & FR 🇫🇷</div>
+    </div>
+
+    <!-- Sélecteur Animé US / FR -->
+    <div id="langSwitcher" class="lang-switcher" data-lang="US" role="group" aria-label="Choix de la région">
+      <div class="lang-pill"></div>
+      <button type="button" id="btnModeUS" class="lang-btn active"><span class="flag-icon">🇺🇸</span> US</button>
+      <button type="button" id="btnModeFR" class="lang-btn"><span class="flag-icon">🇫🇷</span> FR</button>
+    </div>
+  </div>
+
+  <div id="modeNotice" class="notice">
+    <b>Mode actif : 🇺🇸 États-Unis (Anglais)</b> — Prénoms US rares, villes américaines, #USA🇺🇸 en 1er hashtag et lien US prêt à copier.
+  </div>
+</header>
+
+<div class="section-title">Réseau & Rotation IP (Super Proxy)</div>
+<div class="grid" style="grid-template-columns: 1fr;">
+  <section class="card compact">
+    <h2>🌐 Rotation d'IP Silencieuse (Sans quitter la page)</h2>
+    <div class="desc">Le lien de rotation est configuré en arrière-plan. Cliquez sur le bouton pour déclencher la rotation et vérifier l'adresse IP active.</div>
+    <div class="ip-toolbar">
+      <div class="ip-left">
+        <button type="button" id="btnRotateIp" class="btn-rotate"><span class="spin-icon">🔄</span> Changer IP maintenant</button>
+        <div class="current-ip-box" title="Adresse IP détectée après rotation">
+          <span>IP actuelle :</span>
+          <span id="currentIpDisplay" class="current-ip-val">—</span>
+        </div>
+      </div>
+      <div class="ip-history-box" aria-label="Historique des adresses IP">
+        <span class="ip-history-title">Dernière IP / Historique :</span>
+        <div id="ipHistoryList" class="ip-history-list"><span style="color:var(--muted);font-size:11px;">Aucune rotation</span></div>
+      </div>
+    </div>
+    <div class="output" style="align-items:center;">
+      <span id="ipStatusText" class="copy-text">Prêt à lancer une rotation d'IP.</span>
+      <span id="ipStatusBadge" class="status-badge">Prêt</span>
+    </div>
+  </section>
+</div>
+
+<div class="section-title">Identité et Sécurité</div>
+<div class="grid">
+  <section class="card">
+    <h2 id="titleIdentity">Prénom Américain Rare</h2>
+    <div id="descIdentity" class="desc">Génère un prénom US rare unique (sans répétition) et le synchronise avec la Bio.</div>
+    <button type="button" id="btnIdentity">Générer Prénom</button>
+    <div id="identity" class="output"><span class="copy-text">—</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Générateur de Mot de Passe</h2>
+    <div class="desc">Génère un mot de passe sécurisé aléatoire (8-12 caractères).</div>
+    <button type="button" id="btnPassword">Générer</button>
+    <div id="password" class="output"><span class="copy-text">—</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Numéros Virtuels</h2>
+    <div class="desc">Accès à votre compte GrizzlySMS pour gérer les numéros virtuels.</div>
+    <div class="row">
+      <a class="link-btn" href="https://grizzlysms.com/profile" target="_blank" rel="noopener noreferrer">Ouvrir GrizzlySMS</a>
+    </div>
+    <div class="output"><span class="copy-text">Géré en externe.</span></div>
+  </section>
+</div>
+
+<div class="section-title">Email Temporaire & Lien Rapide</div>
+<div class="grid" style="grid-template-columns: 1fr;">
+  <section class="card compact">
+    <h2>📧 Boîte de Réception Jetable (Guerrilla Mail)</h2>
+    <div class="desc">Guerrilla Mail est un service d'email temporaire gratuit, stable et instantané. Cliquez ci-dessous pour ouvrir votre boîte sécurisée.</div>
+    <div class="row">
+      <a class="link-btn" href="https://www.guerrillamail.com/" target="_blank" rel="noopener noreferrer">Ouvrir Guerrilla Mail</a>
+    </div>
+    <div class="output"><span class="copy-text">Votre adresse temporaire et vos messages reçus sont gérés directement sur Guerrilla Mail.</span></div>
+  </section>
+
+  <section class="card compact">
+    <h2 id="titleQuickLink">🔗 Lien Direct à Copier (Mode US 🇺🇸)</h2>
+    <div class="desc">Modifiez le lien directement ci-dessous : il reste enregistré même après actualisation.</div>
+    <div id="quickLinkBox" class="output">
+      <input type="url" id="quickLinkInput" class="quick-link-input" value="https://heyliiink.com/yukinamm" aria-label="Lien direct modifiable" />
+      <span id="quickLinkSavedBadge" class="quick-link-saved">Sauvegardé ✓</span>
+      <button type="button" id="btnResetQuickLink" title="Réinitialiser le lien par défaut" aria-label="Réinitialiser le lien">↺</button>
+      <button class="copy" type="button" aria-label="Copier le lien" title="Copier" onclick="copyQuickLink(this)">⧉</button>
+    </div>
+  </section>
+</div>
+
+<div class="section-title" id="sectionContentTitle">Contenu Instagram (🇺🇸 Anglais)</div>
+<div class="grid">
+  <section class="card">
+    <h2>Bio (2 Modèles au Choix)</h2>
+    <div id="descBio" class="desc">Format Prénom Stylisé + Ornements (sans drapeau) ou Classique Ville 🇺🇸 + Âge + Kaomoji.</div>
+    <div class="row" style="margin-bottom:8px;">
+      <select id="bioStyle">
+        <option value="aesthetic">Nouveau : Prénom Stylisé + Ornements (Sans drapeau)</option>
+        <option value="classic">Classique : Ville + Drapeau + Âge + Kaomoji</option>
+      </select>
+      <select id="bioFontStyle" title="Style de police pour le nouveau modèle">
+        <option value="random">Police : Aléatoire</option>
+        <option value="script">Calligraphique (𝓔𝓼𝓽𝓮𝓵𝓵𝓮)</option>
+        <option value="gothic">Gothique (𝔈𝔰𝔱𝔢𝔩𝔩𝔢)</option>
+        <option value="boldItalic">Gras Italique (𝑬𝒔𝒕𝒆𝒍𝒍𝒆)</option>
+        <option value="blue">Lettres Bleues (🇪 🇸 🇹 🇪 🇱 🇱 🇪)</option>
+      </select>
+    </div>
+    <button type="button" id="btnBio">Générer Bio</button>
+    <div id="bio" class="output"><span class="copy-text">—</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Légende + Ambiance & 5 Hashtags</h2>
+    <div id="descCaption" class="desc">20 phrases uniques par décor + 5 hashtags avec #USA🇺🇸 en 1er (sans espace).</div>
+    <div class="row" style="margin-bottom:8px;">
+      <select id="captionContext">
+        <option value="mirror">Au miroir (Mirror selfie)</option>
+        <option value="bedroom">Chambre (Bedroom)</option>
+        <option value="gym">Gym / Sport (Gym)</option>
+        <option value="shopping">Shopping / Mall (Shopping)</option>
+        <option value="pool">Piscine (Poolside)</option>
+        <option value="shower">Sous la douche (Shower)</option>
+        <option value="shooting">Partie de shooting (Shooting)</option>
+        <option value="car">En voiture (Car selfie)</option>
+        <option value="beach">Plage / Soleil (Beach)</option>
+        <option value="cafe">Café / Brunch (Coffee shop)</option>
+        <option value="painting">Peinture / Art (Painting)</option>
+        <option value="reading">Lecture / Livres (Reading)</option>
+      </select>
+    </div>
+    <div class="row">
+      <select id="captionTheme">
+        <option value="mixed">Texte : Aléatoire</option>
+        <option value="general">Général / Ambiance</option>
+        <option value="question">Question / Sondage</option>
+        <option value="self">Mise en avant (What do you think?)</option>
+        <option value="viral_capture">Inspiré capture (5 hashtags + vertical)</option>
+      </select>
+      
+      <select id="captionAction">
+        <option value="mixed">Action : Aléatoire</option>
+        <option value="join">Join me / Rejoins-moi 💋</option>
+        <option value="text">Text me / Écris-moi 💬</option>
+        <option value="highlights">Check highlights / Voir stories ✨</option>
+        <option value="follow">Follow along / Suis-moi 🌿</option>
+      </select>
+      
+      <button type="button" id="btnCaption">Générer</button>
+    </div>
+    <div id="caption" class="output"><span class="copy-text">—</span></div>
+  </section>
+
+  <section class="card" id="cta-card">
+    <h2>CTA Profil (Duo Combinable)</h2>
+    <div class="desc">CTA 1 : Phrase stricte d'accroche · CTA 2 : Complément court combinable (+10k variantes).</div>
+    <button type="button" id="btnCta">Générer CTA</button>
+    <div id="cta1" class="output"><span class="copy-text">—</span></div>
+    <div id="cta2" class="output"><span class="copy-text">—</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Titre de Story</h2>
+    <div class="desc">Titres courts d'action avec majuscule (Sans drapeau).</div>
+    <button type="button" id="btnStory">Générer</button>
+    <div id="story" class="output"><span class="copy-text">—</span></div>
+  </section>
+
+  <section class="card">
+    <h2>CTA Vidéo & Hooks Viraux</h2>
+    <div class="desc">Format classique par décor ou modèles multi-lignes viraux (Quiz Emojis / Critères).</div>
+    <div class="row" style="margin-bottom:8px;">
+      <select id="videoHookStyle">
+        <option value="viral_list">Modèle Capture : Multi-lignes Viral (Quiz / Critères)</option>
+        <option value="classic_single">Classique : Phrase courte par décor + Drapeau</option>
+      </select>
+      <select id="videoCtaContext">
+        <option value="mirror">Au miroir</option>
+        <option value="bedroom">Chambre</option>
+        <option value="gym">Gym</option>
+        <option value="shopping">Shopping</option>
+        <option value="pool">Piscine</option>
+        <option value="shower">Sous la douche</option>
+        <option value="shooting">Shooting</option>
+        <option value="car">Voiture</option>
+        <option value="beach">Plage</option>
+        <option value="cafe">Café</option>
+        <option value="painting">Peinture</option>
+        <option value="reading">Lecture</option>
+      </select>
+      <button type="button" id="btnVideoCta">Générer Hook</button>
+    </div>
+    <div id="videoCta" class="output"><span class="copy-text">—</span></div>
+  </section>
+</div>
+
+<footer>Outil local · Aucune donnée personnelle collectée.</footer>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  let currentLang = "US"; // "US" ou "FR"
+
+  /* =========================================================================
+     0A. LIEN DIRECT MODIFIABLE ET PERSISTANT (LOCALSTORAGE PAR LANGUE)
+     ========================================================================= */
+  const defaultQuickLinks = {
+    US: "https://heyliiink.com/yukinamm",
+    FR: "https://lovemylink.me/chloeeco"
+  };
+  const quickLinkInput = document.getElementById("quickLinkInput");
+  const quickLinkSavedBadge = document.getElementById("quickLinkSavedBadge");
+  const btnResetQuickLink = document.getElementById("btnResetQuickLink");
+
+  function getQuickLinkStorageKey(lang = currentLang) {
+    return `va_quick_link_${lang}`;
+  }
+
+  function loadQuickLinkForLang(lang = currentLang) {
+    const saved = localStorage.getItem(getQuickLinkStorageKey(lang));
+    quickLinkInput.value = saved !== null ? saved : defaultQuickLinks[lang];
+  }
+
+  quickLinkInput.addEventListener("input", () => {
+    localStorage.setItem(getQuickLinkStorageKey(currentLang), quickLinkInput.value);
+    quickLinkSavedBadge.textContent = "Enregistré ✓";
+  });
+
+  btnResetQuickLink.addEventListener("click", () => {
+    const def = defaultQuickLinks[currentLang];
+    quickLinkInput.value = def;
+    localStorage.setItem(getQuickLinkStorageKey(currentLang), def);
+    quickLinkSavedBadge.textContent = "Réinitialisé ✓";
+  });
+
+  loadQuickLinkForLang("US");
+
+  /* =========================================================================
+     0. MODULE ROTATION D'IP SILENCIEUSE (SUPER PROXY)
+     ========================================================================= */
+  const LOCAL_RELAY_URL = "http://127.0.0.1:8787/rotate";
+  const FIXED_ROTATE_URL = "https://rotateip.ddns.net/backend/api_v1/proxy/change-ip?license=83e75907-757e-4137-a7f2-e93400887046";
+  const btnRotate = document.getElementById("btnRotateIp");
+  const currentIpDisplay = document.getElementById("currentIpDisplay");
+  const ipHistoryList = document.getElementById("ipHistoryList");
+  const ipStatusText = document.getElementById("ipStatusText");
+  const ipStatusBadge = document.getElementById("ipStatusBadge");
+  let rotationCount = 0;
+  let ipHistory = [];
+
+  function extractIpFromRouteResponse(rawText) {
+    if (!rawText) return null;
+    try {
+      const parsed = JSON.parse(rawText);
+      const found = findIpInObject(parsed);
+      if (found) return found;
+    } catch (_) {}
+
+    const doc = new DOMParser().parseFromString(rawText, "text/html");
+    const visibleText = (doc.body && doc.body.innerText) ? doc.body.innerText : rawText;
+    const matches = visibleText.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g);
+    return matches && matches.length ? matches[0] : null;
+  }
+
+  function findIpInObject(obj) {
+    if (!obj) return null;
+    if (typeof obj === "string") {
+      const m = obj.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+      return m ? m[0] : null;
+    }
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        const res = findIpInObject(item);
+        if (res) return res;
+      }
+      return null;
+    }
+    if (typeof obj === "object") {
+      const priorityKeys = ["ip", "new_ip", "current_ip", "proxy_ip", "public_ip", "address", "host", "server_ip", "exit_ip"];
+      for (const k of priorityKeys) {
+        if (typeof obj[k] === "string") {
+          const m = obj[k].match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+          if (m) return m[0];
+        }
+      }
+      for (const val of Object.values(obj)) {
+        const res = findIpInObject(val);
+        if (res) return res;
+      }
+    }
+    return null;
+  }
+
+  function renderIpHistory() {
+    if (!ipHistory.length) {
+      ipHistoryList.innerHTML = '<span style="color:var(--muted);font-size:11px;">Aucune rotation</span>';
+      return;
+    }
+    ipHistoryList.innerHTML = ipHistory.map((item, idx) => {
+      const cls = idx === 0 ? "ip-chip latest" : "ip-chip";
+      const tag = idx === 0 ? "Dernière: " : "";
+      return `<span class="${cls}" title="Reçue à ${esc(item.time)}">${tag}${esc(item.ip)}</span>`;
+    }).join("");
+  }
+
+  function recordIpInHistory(ip, timeStr) {
+    if (!ip) return;
+    currentIpDisplay.textContent = ip;
+    if (!ipHistory.length || ipHistory[0].ip !== ip) {
+      ipHistory.unshift({ ip, time: timeStr });
+      if (ipHistory.length > 5) ipHistory = ipHistory.slice(0, 5);
+    } else {
+      ipHistory[0].time = timeStr;
+    }
+    renderIpHistory();
+  }
+
+  btnRotate.addEventListener("click", async () => {
+    btnRotate.classList.add("rotating");
+    btnRotate.disabled = true;
+    ipStatusBadge.textContent = "Rotation en cours...";
+    ipStatusBadge.className = "status-badge";
+    ipStatusText.textContent = "Appel du lien de rotation en arrière-plan et lecture de sa réponse...";
+
+    const previousIp = currentIpDisplay.textContent && currentIpDisplay.textContent !== "—"
+      ? currentIpDisplay.textContent
+      : null;
+
+    try {
+      let rawResponseText = "";
+      let routeIp = null;
+      let usedRelay = false;
+      let corsBlocked = false;
+
+      try {
+        const relayResp = await fetch(`${LOCAL_RELAY_URL}?_t=${Date.now()}`, { method: "GET", cache: "no-store" });
+        if (relayResp.ok) {
+          usedRelay = true;
+          const relayData = await relayResp.json();
+          if (!relayData.ok) {
+            throw new Error(relayData.error || "Erreur relais local");
+          }
+          routeIp = relayData.ip || extractIpFromRouteResponse(relayData.raw || "");
+          rawResponseText = relayData.raw || "";
+        }
+      } catch (relayErr) {
+        // Relais local non démarré -> repli vers appel direct
+      }
+
+      if (!usedRelay) {
+        const separator = FIXED_ROTATE_URL.includes("?") ? "&" : "?";
+        const bustUrl = `${FIXED_ROTATE_URL}${separator}_t=${Date.now()}`;
+        try {
+          const resp = await fetch(bustUrl, { method: "GET", cache: "no-store" });
+          rawResponseText = await resp.text();
+          routeIp = extractIpFromRouteResponse(rawResponseText);
+        } catch (fetchErr) {
+          corsBlocked = true;
+          await fetch(bustUrl, { method: "GET", mode: "no-cors", cache: "no-store" });
+        }
+      }
+
+      rotationCount++;
+      const now = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      if (routeIp) {
+        recordIpInHistory(routeIp, now);
+        const changedMsg = previousIp && previousIp !== routeIp
+          ? ` (précédente : ${previousIp})`
+          : "";
+        ipStatusText.textContent = `Rotation #${rotationCount} à ${now} — IP lue : ${routeIp}${changedMsg}`;
+        ipStatusBadge.textContent = "IP lue ✅";
+        ipStatusBadge.className = "status-badge success";
+      } else if (corsBlocked) {
+        ipStatusText.textContent = `Requête #${rotationCount} envoyée à ${now}, mais bloquée par CORS. Lance relais_ip.py sur ton PC pour lire l'IP.`;
+        ipStatusBadge.textContent = "Relais éteint ⚠️";
+        ipStatusBadge.className = "status-badge error";
+      } else {
+        const preview = rawResponseText.trim().slice(0, 140);
+        ipStatusText.textContent = preview
+          ? `Requête #${rotationCount} à ${now} : aucune IP trouvée dans la réponse (${preview}).`
+          : `Requête #${rotationCount} à ${now} : réponse vide reçue du lien de rotation.`;
+        ipStatusBadge.textContent = "Sans IP ⚠️";
+        ipStatusBadge.className = "status-badge";
+      }
+    } catch (err) {
+      ipStatusText.textContent = `Erreur lors de la rotation : ${err.message || "Erreur réseau"}`;
+      ipStatusBadge.textContent = "Échec ❌";
+      ipStatusBadge.className = "status-badge error";
+    } finally {
+      btnRotate.classList.remove("rotating");
+      btnRotate.disabled = false;
+    }
+  });
+
+  /* =========================================================================
+     1. PRÉNOMS RARES (US & FR) + ANTI-RÉPÉTITION + SYNCHRONISATION BIO
+     ========================================================================= */
+  const rareNames = {
+    US: [
+      "Estelle", "Bellas", "Aurelia", "Delilah", "Celestine", "Genevieve", "Magnolia", 
+      "Seraphina", "Evangeline", "Clementine", "Ophelia", "Anastasia", "Vivienne", 
+      "Elowen", "Calliope", "Arabella", "Esmeralda", "Juniper", "Waverly", "Sutton", 
+      "Marlowe", "Lennon", "Harlow", "Briar", "Astrid", "Freya", "Gemma", "Maren", 
+      "Talia", "Lorelei", "Rosalie", "Camille", "Daphne", "Phoebe", "Colette", 
+      "Adelaide", "Juliette", "Savannah", "Sienna", "Kinsley", "Oakley", "Remington"
+    ],
+    FR: [
+      "Chloé", "Léna", "Manon", "Zoé", "Camille", "Louna", "Maëlys", "Apolline", 
+      "Capucine", "Céleste", "Éléonore", "Solène", "Océane", "Margaux", "Romane", 
+      "Alix", "Faustine", "Garance", "Héloïse", "Inès", "Jade", "Ambre", "Agathe", 
+      "Anaïs", "Aurore", "Bérénice", "Candice", "Cassandre", "Clémence", "Constance", 
+      "Élodie", "Eulalie", "Fleur", "Iris", "Juliette", "Justine", "Lison", "Lou", 
+      "Mélina", "Noémie", "Ophélie", "Roxane", "Salomé", "Thaïs", "Valentine", "Victoire"
+    ]
+  };
+
+  let usedNamesPool = { US: [], FR: [] };
+  let currentActiveName = { US: "Estelle", FR: "Chloé" };
+
+  function getNextRareName(lang = currentLang) {
+    const list = rareNames[lang];
+    if (usedNamesPool[lang].length >= list.length) {
+      usedNamesPool[lang] = [];
+    }
+    const available = list.filter(n => !usedNamesPool[lang].includes(n));
+    const chosen = available[Math.floor(Math.random() * available.length)];
+    usedNamesPool[lang].push(chosen);
+    currentActiveName[lang] = chosen;
+    return chosen;
+  }
+
+  /* =========================================================================
+     CONVERTISSEUR DE POLICES UNICODE
+     ========================================================================= */
+  function removeAccentsForUnicodeFont(str) {
+    return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function stylizeText(str, style) {
+    const cleanStr = removeAccentsForUnicodeFont(str);
+    const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    const fonts = {
+      script: [
+        "𝓐","𝓑","𝓒","𝓓","𝓔","𝓕","𝓖","𝓗","𝓘","𝓙","𝓚","𝓛","𝓜","𝓝","𝓞","𝓟","𝓠","𝓡","𝓢","𝓣","𝓤","𝓥","𝓦","𝓧","𝓨","𝓩",
+        "𝓪","𝓫","𝓬","𝓭","𝓮","𝓯","𝓰","𝓱","𝓲","𝓳","𝓴","𝓵","𝓶","𝓷","𝓸","𝓹","𝓺","𝓻","𝓼","𝓽","𝓾","𝓿","𝔀","𝔁","𝔂","𝔃"
+      ],
+      gothic: [
+        "𝔄","𝔅","ℭ","𝔇","𝔈","𝔉","𝔊","ℌ","ℑ","𝔍","𝔎","𝔏","𝔐","𝔑","𝔒","𝔓","𝔔","ℜ","𝔖","𝔗","𝔘","𝔙","𝔚","𝔛","𝔜","ℨ",
+        "𝔞","𝔟","𝔠","𝔡","𝔢","𝔣","𝔤","𝔥","𝔦","𝔧","𝔨","𝔩","𝔪","𝔫","𝔬","𝔭","𝔮","𝔯","𝔰","𝔱","𝔲","𝔳","𝔴","𝔵","𝔶","𝔷"
+      ],
+      boldItalic: [
+        "𝑨","𝑩","𝑪","𝑫","𝑬","𝑭","𝑮","𝑯","𝑰","𝑱","𝑲","𝑳","𝑴","𝑵","𝑶","𝑷","𝑸","𝑹","𝑺","𝑻","𝑼","𝑽","𝑾","𝑿","𝒀","𝒁",
+        "𝒂","𝒃","𝒄","𝒅","𝒆","𝒇","𝒈","𝒉","𝒊","𝒋","𝒌","𝒍","𝒎","𝒏","𝒐","𝒑","𝒒","𝒓","𝒔","𝒕","𝒖","𝒗","𝒘","𝒙","𝒚","𝒛"
+      ]
+    };
+
+    if (style === "blue") {
+      const regionalOffset = 0x1F1E6 - 65;
+      return cleanStr.toUpperCase().split("").map(ch => {
+        const code = ch.charCodeAt(0);
+        if (code >= 65 && code <= 90) {
+          return String.fromCodePoint(code + regionalOffset);
+        }
+        return ch;
+      }).join("\u200B");
+    }
+
+    const chosenFont = fonts[style] || fonts.script;
+    return cleanStr.split("").map(ch => {
+      const idx = normal.indexOf(ch);
+      return idx !== -1 ? chosenFont[idx] : ch;
+    }).join("");
+  }
+
+  /* =========================================================================
+     2. BIO : MODÈLES US ET FR (FRANCE / BELGIQUE)
+     ========================================================================= */
+  const aestheticEmojis = ["🦋", "👑", "🔓", "❤️", "🎀", "✨", "🕊️", "🦢", "🌸", "💫", "🧸", "🤍"];
+  const aestheticMiddleLines = {
+    US: [
+      "my digital diary", "follow along", "join me", "my little secret space",
+      "welcome to my world", "soft moments & thoughts", "peek inside my diary",
+      "my private corner", "daily life & memories", "come say hi"
+    ],
+    FR: [
+      "mon journal intime", "suis-moi par ici", "rejoins-moi", "mon petit jardin secret",
+      "bienvenue dans mon monde", "doux moments & pensées", "découvre mon univers",
+      "mon petit coin privé", "ma vie au quotidien", "viens me dire coucou"
+    ]
+  };
+  const aestheticOrnaments = [
+    "° ༄༊♡༊༅ °\n° +             + °",
+    "° ೃ࿔*:･♡･:*࿔ೃ °\n° +              + °",
+    "° ༺♡༻ °\n° ✧         ✧ °",
+    "° ｡･:*:･ﾟ★,｡･:*:･ﾟ☆ °\n° ♡               ♡ °",
+    "° ꕥ༊♡༊ꕥ °\n° +           + °",
+    "° ⋆｡˚ ☁︎ ˚｡⋆｡˚☽˚｡⋆ °\n° ♡             ♡ °",
+    "° ‧₊˚ ☁️⋅♡𓂃 ࣪ ִֶָ☾. °\n° +             + °",
+    "° ✧･ﾟ: *✧･ﾟ:* ♡ *:･ﾟ✧*:･ﾟ✧ °"
+  ];
+
+  const usLocations = ["Louisiana 🇺🇸", "California 🇺🇸", "Texas 🇺🇸", "Florida 🇺🇸", "New York 🇺🇸", "Georgia 🇺🇸", "Arizona 🇺🇸", "Washington 🇺🇸", "Colorado 🇺🇸", "Tennessee 🇺🇸", "Virginia 🇺🇸", "Ohio 🇺🇸", "North Carolina 🇺🇸", "Illinois 🇺🇸", "Hawaii 🇺🇸", "Nevada 🇺🇸"];
+  const frBeLocations = [
+    "Paris 🇫🇷", "Lyon 🇫🇷", "Marseille 🇫🇷", "Bordeaux 🇫🇷", "Nice 🇫🇷", "Lille 🇫🇷", "Toulouse 🇫🇷", "Nantes 🇫🇷", "Montpellier 🇫🇷", "Strasbourg 🇫🇷",
+    "Bruxelles 🇧🇪", "Liège 🇧🇪", "Anvers 🇧🇪", "Namur 🇧🇪", "Gand 🇧🇪", "Charleroi 🇧🇪", "Mons 🇧🇪"
+  ];
+
+  const bioAgeEmojis = ["🩰", "☁️", "🧸", "🌸", "✨", "♡", "🌿", "🥐", "💫", "🌙", "🎀"];
+  const kaomojis = ["(｡•́‿•̀｡)", "(◠‿◠✿)", "(◕‿◕✿)", "(⁠*⁠´⁠ω⁠｀⁠*⁠)", "(⁠｡⁠•⁠̀⁠ᴗ⁠-⁠)⁠✧", "(⁠っ⁠.⁠❛⁠ ⁠ᴗ⁠ ⁠❛⁠.⁠)⁠っ", "(⁠✿⁠☉⁠｡⁠☉⁠)", "(⁠ﾉ⁠◕⁠ヮ⁠◕⁠)⁠ﾉ⁠*⁠.⁠✧", "ʕ⁠·⁠ᴥ⁠·⁠ʔ", "(⁠ꈍ⁠ᴗ⁠ꈍ⁠)"];
+  const bioHooks = {
+    US: ["check my story", "peek inside ♡", "in my quiet space", "soft moments & quiet thoughts", "living my sweet era", "welcome to my world", "just a little dream", "find more below ↓", "my little corner", "check my highlights ✨"],
+    FR: ["regarde ma story", "viens voir ♡", "dans mon petit monde", "doux moments & pensées", "bienvenue dans mon univers", "juste un petit rêve", "découvre la suite ↓", "mon petit coin secret", "voir mes stories à la une ✨"]
+  };
+
+  /* =========================================================================
+     3. LÉGENDES / DESCRIPTIONS : 20 PHRASES PAR LIEU (US & FR)
+     ========================================================================= */
+  const contextSentences20_US = {
+    mirror: [
+      "Mirror check before heading out ✨ •", "Caught a quick reflection in the mirror 🪞 •", "Obsessed with the lighting in front of this mirror 💫 •", "Outfit check before stepping out the door 🎀 •", "Just another casual mirror moment today 🌸 •",
+      "Can't walk past a good mirror without stopping 👀 •", "Testing out this new look in the mirror 🤍 •", "Golden hour hitting my bedroom mirror just right ☀️ •", "Quick mirror selfie before my day starts ☕ •", "Feeling cute in this mirror reflection today 🧸 •",
+      "Mirror views and soft afternoon vibes ☁️ •", "Checking the fit one last time before leaving 💋 •", "A little mirror magic to brighten the feed ✨ •", "Simple outfit, clean mirror, good energy 🌿 •", "Late night mirror check after a long day 🌙 •",
+      "Capturing this quiet moment in the mirror 💫 •", "Mirror moments that just feel right ♡ •", "Loving how this outfit looks in the mirror today 🩰 •", "Quick pause in front of the mirror for you ✨ •", "Nothing beats good natural mirror lighting 🌸 •"
+    ],
+    bedroom: [
+      "In my cozy bedroom vibe 🛏️ •", "Lazy morning staying warm in my bedroom ☁️ •", "My bedroom is officially my favorite place to be 🧸 •", "Soft blankets and quiet bedroom energy today 🤍 •", "Chilling in my room with my favorite playlist 🎧 •",
+      "Cozy bedroom lighting hits different at sunset 🌅 •", "Spending the afternoon relaxing in my bedroom 🌸 •", "Just me, my bed, and peaceful vibes all day ✨ •", "Bedroom selfies are always the most comfortable 🎀 •", "Quiet nights in my room are unmatched 🌙 •",
+      "Waking up slow in my cozy bedroom space ☕ •", "Not leaving my bedroom unless it's for iced coffee 🥐 •", "Soft aesthetic straight from my bedroom corner 💫 •", "Unwinding in my room after a busy week 🌿 •", "Sweet dreams and cozy bedroom aesthetics 🧸 •",
+      "Sunlight streaming through my bedroom window ☀️ •", "Just hanging out in my room right now ♡ •", "Comfort mode activated in my bedroom today 🩰 •", "Keeping things simple and cozy in my room ✨ •", "My peaceful little bedroom sanctuary 🌸 •"
+    ],
+    gym: [
+      "Post-workout glow hitting hard today 💪 •", "Never skipping a good gym session ✨ •", "Gym fit check before starting leg day 🏋️‍♀️ •", "Putting in the work at the gym this morning 🔥 •", "Strong mind, strong body, good gym vibes ⚡ •",
+      "Sweat now, shine later at the gym 💦 •", "Favorite part of the day is hitting the gym 🎧 •", "Gym mirror selfie after a solid session 🪞 •", "Staying consistent with my gym routine 🌿 •", "Cardio done, feeling energized all day ☀️ •",
+      "New gym set giving me extra motivation today 🎀 •", "Focused on my goals inside the gym 💫 •", "Early morning gym sessions are the best vibe ☕ •", "Pushing limits and feeling great after the gym 🤍 •", "Quick break between sets at the gym 👀 •",
+      "Fitness mode on, no excuses today 💪 •", "Loving the progress after every gym visit ✨ •", "Hydrated and ready to crush this workout 🥤 •", "Endorphins flowing right after the gym 🌸 •", "Gym therapy always fixes my mood 🧸 •"
+    ],
+    shopping: [
+      "Retail therapy is always a good idea 🛍️ •", "Found too many cute things while shopping today ✨ •", "Quick dressing room check during my shopping trip 🪞 •", "Spending the afternoon exploring new stores 🎀 •", "Shopping spree with an iced coffee in hand ☕ •",
+      "Couldn't resist picking up a few new outfits 🌸 •", "Mall days and good vibes all afternoon 💫 •", "Trying on new styles while out shopping today 👗 •", "My favorite cardio is walking around the mall 🛍️ •", "Spotted the cutest aesthetic pieces while shopping 🤍 •",
+      "Weekend shopping haul coming very soon ✨ •", "Window shopping turned into buying everything 🧸 •", "Out and about enjoying a sunny shopping day ☀️ •", "Dressing room lighting never disappoints 👀 •", "Treating myself to a little shopping therapy 💋 •",
+      "New season means a fresh wardrobe update 🌿 •", "Exploring downtown boutiques all afternoon 🥐 •", "Found my new favorite outfit while shopping ♡ •", "Shopping bags full and mood at 100% ✨ •", "Just a girl enjoying her shopping day 🌸 •"
+    ],
+    pool: [
+      "Chasing sun rays by the pool ☀️ •", "Poolside lounging is my favorite hobby 🏊‍♀️ •", "Soaking up the warm sun next to the pool 🌴 •", "Nothing beats a relaxing afternoon by the pool 💦 •", "Summer state of mind right by the water ✨ •",
+      "Cool water and warm sunshine all day long 🍹 •", "Living my best life poolside today 🕶️ •", "Sun-kissed skin and peaceful pool vibes 🌸 •", "Taking a dip to cool off from the heat 🌊 •", "Poolside aesthetic on a sunny afternoon 🤍 •",
+      "Relaxing by the pool with zero worries ☁️ •", "Golden hour reflecting off the pool water 🌅 •", "Just floating and enjoying the sunshine 💫 •", "Pool days are always the happiest days 🎀 •", "Vitamin D overload by the pool today ☀️ •",
+      "Chilling poolside with my favorite playlist 🎧 •", "Blue water and clear skies all afternoon 🌿 •", "Keeping cool by the pool this weekend 🧸 •", "Sunkissed and happy right next to the pool ♡ •", "Endless summer vibes by the swimming pool ✨ •"
+    ],
+    shower: [
+      "Fresh out of a relaxing shower 🛁 •", "Clean hair and fresh shower vibes all evening ✨ •", "Nothing resets my mood like a warm shower 💦 •", "Post-shower skincare routine feeling amazing 🧴 •", "Fresh, clean, and ready to relax tonight 🤍 •",
+      "Steamy mirror right after a long hot shower 🪞 •", "Self-care night starting with a refreshing shower 🌸 •", "Wrapped in a towel and feeling super fresh ☁️ •", "Everything feels better after a good shower 💫 •", "Glowy skin straight out of the shower today ✨ •",
+      "Washing off the day with a relaxing shower 🌙 •", "Fresh out the shower and into cozy clothes 🧸 •", "Pure relaxation mode after my evening shower 🌿 •", "Clean girl aesthetic right after showering 🎀 •", "Refreshing morning shower to wake up right ☕ •",
+      "Soft skin and calm vibes post-shower ♡ •", "Taking my time with self-care tonight 🛁 •", "Fresh face and peaceful energy after the shower ✨ •", "Best feeling in the world is being fresh and clean 🌸 •", "Ready for a cozy night after a warm shower 💫 •"
+    ],
+    shooting: [
+      "Behind the scenes on set today 📸 •", "Camera loves the lighting during this shoot ✨ •", "Creating magic in front of the lens 🎬 •", "Sneak peek from today's photo shoot session 💫 •", "Having so much fun shooting new content 🌸 •",
+      "Posing and capturing the best angles today 🎀 •", "On set energy is unmatched right now ⚡ •", "Flash on, capturing unforgettable moments 📸 •", "Bringing the vision to life during this shoot 🤍 •", "Quick break between shots on set today ☕ •",
+      "Favorite frames from our latest shooting session ✨ •", "Working the camera with good vibes only 🧸 •", "Golden hour photo shoot hitting perfection 🌅 •", "Behind the camera magic happening right now 🎥 •", "New looks captured during today's shoot 👗 •",
+      "Feeling confident in front of the camera lens 💋 •", "Another creative shoot wrapped up today 🌿 •", "Lights, camera, and pure aesthetic vibes ✨ •", "Can't wait to share all the photos from this shoot ♡ •", "Just doing what I love on set today 🌸 •"
+    ],
+    car: [
+      "Car selfie lighting never disappoints 🚗 •", "Passenger princess vibes on a sunny drive ✨ •", "Cruising around town with windows down 🌤️ •", "Best natural lighting is always inside the car ☀️ •", "Road trip playlist on full volume today 🎧 •",
+      "Quick car selfie before heading inside 🪞 •", "Golden hour hitting through the car window 🌅 •", "Out for a late night drive through the city 🌙 •", "Waiting in the car and taking cute pics 🎀 •", "Sunday drives and iced coffee runs ☕ •",
+      "Sunroof open and feeling the warm breeze 🌿 •", "Stuck in traffic so here is a car selfie 👀 •", "On the road again with good energy 💫 •", "Cozy car vibes on a cloudy afternoon ☁️ •", "Going nowhere in particular, just driving 🤍 •",
+      "Sunset drives are therapy for the soul ✨ •", "Seatbelt on and ready for the weekend 🧸 •", "Capturing this sunlit moment in the car 🌸 •", "Just me and the open road today ♡ •", "Quick pause in the driver's seat 📸 •"
+    ],
+    beach: [
+      "Salt in the air and sand in my toes 🏖️ •", "Ocean waves and sunny beach days forever 🌊 •", "Nothing heals the soul like the beach ☀️ •", "Listening to the waves crash on the shore 🐚 •", "Beach hair, don't care all afternoon ✨ •",
+      "Sunset walks along the sandy beach 🌅 •", "Soaking up the ocean breeze today 🌴 •", "Paradise found right here by the sea 🤍 •", "Golden sand and crystal blue water 💫 •", "Beachside state of mind all weekend 🕶️ •",
+      "Chasing sunsets by the ocean waves 🌸 •", "Feeling peaceful watching the tide roll in ☁️ •", "Sun, sea, and pure happiness today 🎀 •", "Collecting seashells and sunny memories 🐚 •", "Ocean breeze messing up my hair and I love it 🌿 •",
+      "Take me back to the beach every single day 🌊 •", "Warm sand and endless horizon views ☀️ •", "Beach day aesthetic captured in one frame 📸 •", "Living on island time by the coast ♡ •", "Salty kisses and warm ocean air ✨ •"
+    ],
+    cafe: [
+      "Iced coffee date with myself today ☕ •", "Cozy corner table at my favorite cafe 🥐 •", "First sip of coffee fixes everything ✨ •", "Aesthetic cafe vibes and sweet pastries 🍰 •", "Starting my morning right at the coffee shop ☀️ •",
+      "Matcha latte and quiet morning thoughts 🍵 •", "Cafe hopping around town this afternoon 🎀 •", "Warm cup of coffee on a chilly day ☁️ •", "Just enjoying the aroma of fresh espresso ☕ •", "Brunch mood and good company today 🥞 •",
+      "My daily dose of caffeine and aesthetic vibes 💫 •", "Sitting by the cafe window watching the world go by 🌿 •", "Sweet treats and iced lattes all day 🧸 •", "Coffee shop aesthetic is my favorite aesthetic 🌸 •", "Taking a slow break with a warm latte 🤍 •",
+      "Fueling up with iced coffee before my errands ⚡ •", "Cute little cafe discovery in the city 📸 •", "Life happens, coffee helps every single time ☕ •", "Enjoying a peaceful morning at the bakery ♡ •", "Nothing beats a quiet cafe morning ✨ •"
+    ],
+    painting: [
+      "Lost in colors and brushstrokes today 🎨 •", "Painting my thoughts onto a blank canvas ✨ •", "Messy hands, happy heart in my art corner 🖌️ •", "Finding peace one brushstroke at a time 🌸 •", "Late night painting session with soft music 🎧 •",
+      "Creating my own little world with paint 💫 •", "Watercolor vibes and quiet afternoon energy 🤍 •", "Nothing heals the soul like painting 🎨 •", "Just me, my brushes, and pastel shades 🎀 •", "Turning feelings into colors on canvas ✨ •",
+      "Art therapy mode activated today 🌿 •", "Spending the afternoon mixing new colors 🖌️ •", "A little paint on my fingers and peace in my mind 🧸 •", "Bringing a blank canvas to life slowly 🌸 •", "Soft light hitting my latest painting ☀️ •",
+      "Escaping reality through art and colors 🎨 •", "Quiet moments in my little painting studio ☁️ •", "Every brushstroke tells a quiet story 💫 •", "Inspired and painting all evening long ♡ •", "Pure creative flow with my brushes today ✨ •"
+    ],
+    reading: [
+      "Lost in another world between these pages 📖 •", "Just one more chapter before sleep 🌙 •", "Cozy afternoon curled up with a good book ☕ •", "Bookworm mode fully activated today 📚 •", "Nothing beats the smell of fresh pages ✨ •",
+      "Escaping reality one chapter at a time 🌸 •", "Quiet morning with coffee and my current read 🤍 •", "Falling in love with fictional worlds again 💫 •", "My idea of a perfect weekend: books & tea 🍵 •", "Highlighting my favorite quotes today 🎀 •",
+      "Soft blankets and an unforgettable story 🧸 •", "Reading by the window while it rains outside 🌧️ •", "So many books, so little time 📖 •", "Taking a slow break with a good novel 🌿 •", "Current obsession: finishing this book tonight ✨ •",
+      "Peaceful mind and a stack of new books 📚 •", "Getting lost in a romance novel all afternoon ♡ •", "Quiet corner, warm drink, and a great story ☁️ •", "Pages turning and time flying by 💫 •", "A good book always feels like home 📖 •"
+    ]
+  };
+
+  const contextSentences20_FR = {
+    mirror: [
+      "Petit check devant le miroir avant de sortir ✨ •", "Un rapide reflet dans le miroir aujourd'hui 🪞 •", "J'adore la lumière devant ce miroir 💫 •", "Vérification de la tenue avant de passer la porte 🎀 •", "Juste un moment simple devant le miroir 🌸 •",
+      "Impossible de passer devant un miroir sans m'arrêter 👀 •", "J'essaie ce nouveau look devant le miroir 🤍 •", "L'heure dorée éclaire parfaitement mon miroir ☀️ •", "Petit selfie miroir avant de commencer la journée ☕ •", "Ambiance toute douce devant le miroir 🧸 •",
+      "Reflet du jour et douceur de l'après-midi ☁️ •", "Dernier coup d'œil dans le miroir avant de partir 💋 •", "Un peu de magie devant le miroir ✨ •", "Tenue simple, miroir propre, bonne énergie 🌿 •", "Petit check miroir tard le soir 🌙 •",
+      "Je capture cet instant calme dans le miroir 💫 •", "Ces petits moments miroir qui font du bien ♡ •", "J'aime trop comment cette tenue rend au miroir 🩰 •", "Petite pause devant le miroir pour vous ✨ •", "Rien ne vaut une belle lumière naturelle au miroir 🌸 •"
+    ],
+    bedroom: [
+      "Ambiance cocooning dans ma chambre 🛏️ •", "Matinée tranquille bien au chaud dans ma chambre ☁️ •", "Ma chambre est officiellement mon endroit préféré 🧸 •", "Plaid tout doux et calme absolu dans ma chambre 🤍 •", "Détente dans ma chambre avec ma playlist préférée 🎧 •",
+      "La lumière du coucher de soleil dans ma chambre 🌅 •", "Après-midi relaxation au calme dans ma chambre 🌸 •", "Juste moi, mon lit et de bonnes ondes ✨ •", "Les selfies dans la chambre sont toujours les plus naturels 🎀 •", "Les soirées paisibles dans ma chambre 🌙 •",
+      "Réveil en douceur dans mon petit cocon ☕ •", "Je ne sors pas de ma chambre sauf pour un café glacé 🥐 •", "Ambiance esthétique depuis le coin de ma chambre 💫 •", "Je décompresse dans ma chambre après la semaine 🌿 •", "Doux rêves et ambiance cosy dans ma chambre 🧸 •",
+      "Les rayons du soleil à travers ma fenêtre ☀️ •", "Tranquille dans ma chambre en ce moment ♡ •", "Mode confort activé dans ma chambre aujourd'hui 🩰 •", "On reste simple et cosy dans ma chambre ✨ •", "Mon petit sanctuaire paisible 🇫🇷 •"
+    ],
+    gym: [
+      "Le glow après l'entraînement à la salle 💪 •", "On ne rate jamais une bonne séance de sport ✨ •", "Petite photo tenue avant d'attaquer la séance 🏋️‍♀️ •", "À fond à la salle de sport ce matin 🔥 •", "Un esprit fort dans un corps fort ⚡ •",
+      "On transpire maintenant pour briller plus tard 💦 •", "Mon moment préféré de la journée : la salle 🎧 •", "Selfie miroir à la salle après une bonne séance 🪞 •", "On garde le rythme et la motivation 🌿 •", "Cardio terminé, pleine d'énergie pour la journée ☀️ •",
+      "Nouvel ensemble de sport pour me motiver 🎀 •", "Concentrée sur mes objectifs à la salle 💫 •", "Les séances tôt le matin sont les meilleures ☕ •", "On repousse ses limites à la salle 🤍 •", "Petite pause entre deux séries 👀 •",
+      "Mode fitness activé, aucune excuse aujourd'hui 💪 •", "J'adore voir les progrès après chaque séance ✨ •", "Bien hydratée et prête pour l'entraînement 🥤 •", "Le plein d'endorphines en sortant de la salle 🌸 •", "Le sport améliore toujours mon humeur 🧸 •"
+    ],
+    shopping: [
+      "Une petite séance shopping fait toujours du bien 🛍️ •", "J'ai trouvé beaucoup trop de jolies choses aujourd'hui ✨ •", "Petit passage en cabine d'essayage 🪞 •", "Après-midi à explorer les nouvelles boutiques 🎀 •", "Virée shopping avec un café glacé à la main ☕ •",
+      "Impossible de résister à ces nouvelles tenues 🌸 •", "Journée shopping et bonnes ondes 💫 •", "J'essaie de nouveaux styles en boutique aujourd'hui 👗 •", "Mon cardio préféré : marcher dans les magasins 🛍️ •", "J'ai repéré des pièces trop mignonnes en rayon 🤍 •",
+      "Petit haul shopping à venir très vite ✨ •", "Du simple lèche-vitrine au panier rempli 🧸 •", "En balade sous le soleil pour faire les boutiques ☀️ •", "La lumière des cabines d'essayage ne déçoit jamais 👀 •", "Je me fais plaisir avec un peu de shopping 💋 •",
+      "Nouvelle saison dit nouvelle garde-robe 🌿 •", "Exploration des petites boutiques du centre-ville 🥐 •", "J'ai trouvé ma nouvelle tenue préférée ♡ •", "Les sacs sont pleins et le moral est au top ✨ •", "Juste une fille qui profite de sa journée shopping 🌸 •"
+    ],
+    pool: [
+      "Je profite des rayons du soleil au bord de la piscine ☀️ •", "Se détendre au bord de l'eau est mon passe-temps favori 🏊‍♀️ •", "Le plein de soleil juste à côté de la piscine 🌴 •", "Rien de tel qu'un après-midi calme à la piscine 💦 •", "Ambiance d'été au bord de l'eau ✨ •",
+      "Eau fraîche et soleil chaud toute la journée 🍹 •", "La belle vie au bord de la piscine aujourd'hui 🕶️ •", "Peau dorée et ambiance paisible à la piscine 🌸 •", "Un petit plongeon pour se rafraîchir 🌊 •", "Esthétique piscine par un bel après-midi ensoleillé 🤍 •",
+      "Détente au bord de l'eau sans aucun souci ☁️ •", "Le coucher de soleil qui se reflète sur l'eau 🌅 •", "Juste flotter et profiter du beau temps 💫 •", "Les journées piscine sont toujours les meilleures 🎀 •", "Le plein de vitamine D au bord de l'eau ☀️ •",
+      "Tranquille au bord de la piscine avec ma musique 🎧 •", "Eau bleue et ciel dégagé tout l'après-midi 🌿 •", "On reste au frais près de la piscine ce week-end 🧸 •", "Bronzée et heureuse juste à côté de l'eau ♡ •", "Ambiance été infini au bord de la piscine ✨ •"
+    ],
+    shower: [
+      "Tout juste sortie d'une bonne douche relaxante 🛁 •", "Cheveux propres et fraîcheur après la douche ✨ •", "Rien ne détend mieux qu'une bonne douche chaude 💦 •", "Routine soin après la douche, ça fait un bien fou 🧴 •", "Fraîche et prête pour une soirée détente 🤍 •",
+      "Miroir embué juste après une longue douche 🪞 •", "Soirée cocooning qui commence par une douche 🌸 •", "Enroulée dans ma serviette, sensation de fraîcheur ☁️ •", "Tout va mieux après une bonne douche 💫 •", "Peau lumineuse dès la sortie de la douche ✨ •",
+      "On efface la fatigue de la journée sous la douche 🌙 •", "Sortie de douche et tenue confortable 🧸 •", "Mode relaxation totale après ma douche du soir 🌿 •", "Ambiance fraîcheur naturelle après la douche 🎀 •", "Douche matinale rafraîchissante pour bien se réveiller ☕ •",
+      "Peau douce et ambiance calme après la douche ♡ •", "Je prends du temps pour moi ce soir 🛁 •", "Visage frais et énergie paisible ✨ •", "La meilleure sensation : être propre et détendue 🌸 •", "Prête pour une soirée cosy après la douche 💫 •"
+    ],
+    shooting: [
+      "Dans les coulisses du shooting aujourd'hui 📸 •", "La caméra adore la lumière de ce shooting ✨ •", "On crée de la magie devant l'objectif 🎬 •", "Petit aperçu de la séance photo du jour 💫 •", "Tellement contente de shooter du nouveau contenu 🌸 •",
+      "On prend la pose sous les meilleurs angles 🎀 •", "L'énergie sur le plateau est incroyable ⚡ •", "Flash activé pour capturer de beaux instants 📸 •", "On donne vie au projet pendant ce shooting 🤍 •", "Petite pause entre deux prises aujourd'hui ☕ •",
+      "Mes clichés préférés de cette séance photo ✨ •", "Devant l'objectif avec le sourire 🧸 •", "Shooting à l'heure dorée, le rendu est parfait 🌅 •", "La magie des coulisses en ce moment 🎥 •", "Nouveaux looks capturés pendant le shooting 👗 •",
+      "À l'aise devant l'objectif aujourd'hui 💋 •", "Encore un beau shooting de terminé 🌿 •", "Lumières, caméra et belles vibrations ✨ •", "Hâte de vous partager toutes les photos ♡ •", "Je fais simplement ce que j'aime en shooting 🌸 •"
+    ],
+    car: [
+      "La lumière dans la voiture ne déçoit jamais 🚗 •", "Ambiance passagère sur une belle route ensoleillée ✨ •", "Petite balade en ville fenêtres ouvertes 🌤️ •", "La meilleure lumière naturelle est toujours en voiture ☀️ •", "Playlist à fond sur la route aujourd'hui 🎧 •",
+      "Petit selfie rapide en voiture avant de descendre 🪞 •", "Le soleil couchant à travers la vitre 🌅 •", "Petite virée nocturne à travers la ville 🌙 •", "J'attends dans la voiture et je prends des photos 🎀 •", "Balade du dimanche et café glacé ☕ •",
+      "Toit ouvrant et petite brise agréable 🌿 •", "Bloquée dans les bouchons alors petit selfie 👀 •", "De nouveau sur la route avec de bonnes ondes 💫 •", "Ambiance cosy en voiture par temps nuageux ☁️ •", "Aucune destination précise, juste rouler 🤍 •",
+      "Les trajets au coucher du soleil font un bien fou ✨ •", "Ceinture attachée, prête pour le week-end 🧸 •", "Je capture ce rayon de soleil en voiture 🌸 •", "Juste moi et la route aujourd'hui ♡ •", "Petite pause côté conducteur 📸 •"
+    ],
+    beach: [
+      "L'air marin et les pieds dans le sable 🏖️ •", "Les vagues et les journées à la plage pour toujours 🌊 •", "Rien n'apaise l'esprit comme la plage ☀️ •", "Écouter le bruit des vagues sur le rivage 🐚 •", "Cheveux au vent tout l'après-midi à la plage ✨ •",
+      "Balade au coucher du soleil sur le sable 🌅 •", "Je profite de la brise marine aujourd'hui 🌴 •", "Un petit coin de paradis au bord de la mer 🤍 •", "Sable doré et eau cristalline 💫 •", "Esprit vacances au bord de l'océan 🕶️ •",
+      "Coucher de soleil face aux vagues 🌸 •", "Tellement paisible de regarder la marée ☁️ •", "Soleil, mer et pur bonheur aujourd'hui 🎀 •", "Je ramasse des coquillages et des souvenirs 🐚 •", "Le vent marin dans les cheveux 🌿 •",
+      "Ramenez-moi à la plage tous les jours 🌊 •", "Sable chaud et horizon à perte de vue ☀️ •", "Ambiance plage capturée en une photo 📸 •", "À l'heure d'été sur la côte ♡ •", "Air marin et doux rayons de soleil ✨ •"
+    ],
+    cafe: [
+      "Petit rendez-vous café glacé avec moi-même ☕ •", "Table dans un coin cosy de mon café préféré 🥐 •", "La première gorgée de café règle tout ✨ •", "Ambiance café esthétique et bonnes pâtisseries 🍰 •", "Je commence bien la matinée au café ☀️ •",
+      "Matcha latte et douces pensées matinales 🍵 •", "Tournée des cafés en ville cet après-midi 🎀 •", "Une tasse chaude par une journée fraîche ☁️ •", "J'adore l'odeur du café fraîchement préparé ☕ •", "Ambiance brunch et bonne humeur aujourd'hui 🥞 •",
+      "Ma dose quotidienne de caféine et de douceur 💫 •", "Assise près de la vitrine à regarder la rue 🌿 •", "Douceurs sucrées et café glacé toute la journée 🧸 •", "L'esthétique des cafés est ma préférée 🌸 •", "Petite pause lente avec un bon latte 🤍 •",
+      "Le plein d'énergie avant mes courses ⚡ •", "Jolie petite découverte café en ville 📸 •", "Le café aide toujours à bien démarrer ☕ •", "Matinée paisible à la boulangerie ♡ •", "Rien ne vaut un matin calme au café ✨ •"
+    ],
+    painting: [
+      "Perdue dans les couleurs et les coups de pinceau 🎨 •", "Je peins mes pensées sur une toile blanche ✨ •", "Mains tachées de peinture, cœur apaisé 🖌️ •", "Trouver la paix un coup de pinceau à la fois 🌸 •", "Session peinture nocturne avec une douce musique 🎧 •",
+      "Je crée mon petit monde avec de la peinture 💫 •", "Ambiance aquarelle et après-midi tranquille 🤍 •", "Rien n'apaise l'esprit comme la peinture 🎨 •", "Juste moi, mes pinceaux et des tons pastel 🎀 •", "Transformer mes émotions en couleurs sur toile ✨ •",
+      "Mode art-thérapie activé aujourd'hui 🌿 •", "Après-midi à mélanger de nouvelles nuances 🖌️ •", "Un peu de peinture sur les doigts et l'esprit léger 🧸 •", "Donner vie à une toile vierge tout en douceur 🌸 •", "La lumière douce éclaire ma dernière toile ☀️ •",
+      "M'évader du quotidien grâce à la peinture 🎨 •", "Moments calmes dans mon petit coin atelier ☁️ •", "Chaque coup de pinceau raconte une histoire 💫 •", "Inspirée à peindre toute la soirée ♡ •", "Pure créativité avec mes pinceaux aujourd'hui ✨ •"
+    ],
+    reading: [
+      "Perdue dans un autre monde entre ces pages 📖 •", "Juste un dernier chapitre avant de dormir 🌙 •", "Après-midi cocooning avec un bon livre ☕ •", "Mode rat de bibliothèque activé aujourd'hui 📚 •", "Rien ne vaut l'odeur d'un livre neuf ✨ •",
+      "M'évader de la réalité un chapitre à la fois 🌸 •", "Matinée calme avec un café et ma lecture du moment 🤍 •", "Encore amoureuse d'un univers fictif 💫 •", "Mon week-end idéal : des livres et du thé 🍵 •", "Je surligne mes citations préférées aujourd'hui 🎀 •",
+      "Plaid tout doux et histoire inoubliable 🧸 •", "Lire près de la fenêtre pendant qu'il pleut 🌧️ •", "Tellement de livres et si peu de temps 📖 •", "Petite pause au calme avec un bon roman 🌿 •", "Mon obsession du moment : finir ce livre ce soir ✨ •",
+      "Esprit apaisé et une pile de nouveaux livres 📚 •", "Plongée dans un roman tout l'après-midi ♡ •", "Coin tranquille, boisson chaude et belle histoire ☁️ •", "Les pages tournent et le temps file 💫 •", "Un bon livre est toujours un refuge 📖 •"
+    ]
+  };
+
+  const capOpeners = {
+    US: ["Honestly,", "Just thinking,", "Quick note:", "Current mood:", "Felt cute,", "Random thought:", "Daily update:", "A little reminder:", "Sunday mood:"],
+    FR: ["Honnêtement,", "Petite pensée :", "Note rapide :", "Humeur du jour :", "Envie de partager :", "Pensée du moment :", "Petit rappel :", "Ambiance du jour :"]
+  };
+  const capSubjects = {
+    US: ["soft moments and simple days", "living for the quiet aesthetic", "chasing warm light and peace", "a little slice of my everyday life", "finding beauty in small things", "warm coffee & quiet thoughts", "collecting happy daily memories"],
+    FR: ["les petits moments simples", "profiter de cette belle lumière", "un petit bout de mon quotidien", "trouver la beauté dans les petites choses", "café chaud et pensées calmes", "collectionner les beaux souvenirs"]
+  };
+  const capQuestionsOpen = {
+    US: ["Be honest,", "Quick question:", "Tell me,", "Help me decide:", "Curious minds:"],
+    FR: ["Soyez honnêtes,", "Petite question :", "Dites-moi,", "Aidez-moi à choisir :", "Par curiosité :"]
+  };
+  const capQuestionsCore = {
+    US: ["which vibe fits you today?", "coffee or iced tea to start?", "1 or 2, which one wins?", "what is your favorite season?", "early mornings or late nights?", "city lights or ocean breeze?"],
+    FR: ["quelle ambiance vous correspond aujourd'hui ?", "café ou thé glacé pour commencer ?", "1 ou 2, laquelle préférez-vous ?", "quelle est votre saison préférée ?", "plutôt lève-tôt ou couche-tard ?", "lumières de la ville ou air marin ?"]
+  };
+
+  const capSelfFocused = {
+    US: [
+      "What do you honestly think of me? 💫", "Do you find me pretty today? ✨", "Would you prefer me or someone else? 👀",
+      "Am I your type or not? ♡", "Tell me the truth, how do I look to you? 🌸", "Would you choose me for a road trip? 🚗",
+      "What's your first impression of me? 🌙", "Do you like my vibe or find me mysterious? ✨"
+    ],
+    FR: [
+      "Que pensez-vous vraiment de moi ? 💫", "Vous me trouvez jolie aujourd'hui ? ✨", "Vous me préférez moi ou une autre ? 👀",
+      "Je suis votre style ou pas ? ♡", "Dites-moi la vérité, comment me trouvez-vous ? 🌸", "Vous me choisiriez pour un road trip ? 🚗",
+      "Quelle est votre première impression sur moi ? 🌙", "Vous aimez mon style ou vous me trouvez mystérieuse ? ✨"
+    ]
+  };
+
+  const actionMap = {
+    US: {
+      join: { phrase: "Join me", emoji: "💋", tags: ["#siblings", "#viral", "#relatable", "#trending"] },
+      text: { phrase: "Text me", emoji: "💬", tags: ["#mood", "#aesthetic", "#lifestyle", "#dailyvibes"] },
+      highlights: { phrase: "Check my highlights", emoji: "✨", tags: ["#moments", "#sweet", "#quiet", "#soft"] },
+      follow: { phrase: "Follow along", emoji: "🌿", tags: ["#foryoupage", "#fyp", "#content", "#creator"] }
+    },
+    FR: {
+      join: { phrase: "Rejoins-moi", emoji: "💋", tags: ["#pourtoi", "#viral", "#tendance", "#france"] },
+      text: { phrase: "Écris-moi", emoji: "💬", tags: ["#humeur", "#esthetique", "#quotidien", "#ambiance"] },
+      highlights: { phrase: "Voir mes stories", emoji: "✨", tags: ["#moments", "#douceur", "#calme", "#style"] },
+      follow: { phrase: "Suis-moi", emoji: "🌿", tags: ["#fyp", "#decouverte", "#createur", "#belgique"] }
+    }
+  };
+
+  const citiesPool = {
+    US: ["#NewYork", "#LosAngeles", "#Miami", "#Chicago", "#Dallas", "#Houston", "#Atlanta", "#Boston", "#Seattle", "#Denver", "#Austin", "#SanDiego", "#Phoenix", "#Nashville", "#LasVegas", "#Brooklyn", "#Malibu", "#MiamiBeach"],
+    FR: ["#Paris", "#Lyon", "#Marseille", "#Bordeaux", "#Nice", "#Lille", "#Toulouse", "#Nantes", "#Bruxelles", "#Liege", "#Anvers", "#Namur", "#Montpellier", "#Strasbourg", "#Cannes", "#Monaco"]
+  };
+
+  const generalHashtags = {
+    US: ["#Reels", "#Explore", "#ExplorePage", "#Trending", "#FYP", "#DailyVibes", "#Lifestyle", "#GoodVibes", "#DailyLife", "#Mood", "#InstaDaily", "#ContentCreator", "#WatchTillTheEnd", "#ReelsDaily", "#InstaVibes"],
+    FR: ["#ReelsFR", "#Explorer", "#PourToi", "#Tendance", "#FYP", "#BonnesOndes", "#LifestyleFR", "#VieQuotidienne", "#Humeur", "#InstaFrance", "#CreateurDeContenu", "#RegardeJusquaLaFin", "#Belge", "#Francais"]
+  };
+
+  const viralBottomWords = {
+    US: ["Watch till end", "Check this", "So real", "Never fails", "Look closer", "Too cute", "Wait for it", "My favorite", "Pure peace"],
+    FR: ["Regarde la fin", "Vois ça", "Tellement vrai", "Regarde bien", "Trop mignon", "Attends la fin", "Mon préféré", "Douceur pure"]
+  };
+
+  /* =========================================================================
+     4. CTA PROFIL : CTA 1 STRICT + CTA 2 COURT COMBINABLE (+10K VARIANTES)
+     ========================================================================= */
+  const strictCta1List = {
+    US: [
+      "come talk w me ❤️",
+      "im online rn 💗",
+      "im alone 💗",
+      "im alone rn 💗",
+      "come talk 💗",
+      "heyy alone rn ❤️",
+      "you there ?"
+    ],
+    FR: [
+      "viens me parler ❤️",
+      "je suis en ligne 💗",
+      "je suis seule 💗",
+      "toute seule là 💗",
+      "viens discuter 💗",
+      "coucou seule là ❤️",
+      "t'es là ?"
+    ]
+  };
+
+  const cta2Verbs = {
+    US: [
+      "peek inside my profile", "discover hidden updates", "reveal the secret view",
+      "step into my gallery", "uncover my private side", "check what I saved",
+      "come see my favorite spot", "explore my daily feed", "see what's waiting",
+      "view my recent story", "check out my world", "find more in my bio"
+    ],
+    FR: [
+      "jette un œil à mon profil", "découvre mes secrets", "viens voir ma galerie",
+      "explore mon univers privé", "regarde ce que j'ai gardé", "viens voir mon coin préféré",
+      "découvre mon quotidien", "vois ce qui t'attend", "regarde ma dernière story",
+      "entre dans mon monde", "trouve la suite dans ma bio"
+    ]
+  };
+
+  const cta2Complements = {
+    US: [
+      "before it disappears", "right in my bio", "and share your thoughts", "and say hi",
+      "just for you", "and pick a favorite", "right now", "whenever you're ready",
+      "down below", "and leave a note"
+    ],
+    FR: [
+      "avant que ça disparaisse", "directement dans ma bio", "et dis-moi ce que tu en penses",
+      "et viens dire coucou", "rien que pour toi", "et choisis ton préféré",
+      "dès maintenant", "quand tu es prêt", "juste en dessous", "et laisse un petit mot"
+    ]
+  };
+
+  const ctaEmojisList = ["♡", "✨", "🌿", "💬", "💫", "🧸", "☁️", "🌸", "🌙", "💋", "☀️", "🎀"];
+
+  function generateCombinatorialCTA2(lang) {
+    const verb = randomFrom(cta2Verbs[lang]);
+    const comp = randomFrom(cta2Complements[lang]);
+    const emoji = randomFrom(ctaEmojisList);
+    return `${verb} ${comp} ${emoji}`;
+  }
+
+  /* =========================================================================
+     5. CTA VIDÉO & HOOKS VIRAUX (MODÈLES CAPTURES + VARIANTES SIMILAIRES)
+     ========================================================================= */
+  const viralMultiLineHooks = {
+    US: [
+      "Which emoji are you?\n8-10 cm 🦄\n11-13 cm 🐼\n14-17 cm 🦁\n18-22 cm 🦒\n22+ cm 🦍\nBe honest 🫠",
+      "18\nSingle\nNo boyfriend\nWant kids\nLeave a ❤️ if I'm your type",
+      "19\nSingle\nNo drama\nLove late night drives\nComment 🤍 if I'm your type",
+      "Which vibe are you?\nSweet & shy 🧸\nWild & fun 🔥\nCalm & loyal 🌊\nRomantic 🌹\nBe honest 👀",
+      "18\n5'1 brunette\nSingle rn\nLooking for a real one\nDrop a 💋 if you agree",
+      "Pick your favorite month:\nJan - Mar 🌸\nApr - Jun ☀️\nJul - Sep 🌴\nOct - Dec ❄️\nTell me below 👇",
+      "19\nNo exes\nLoves cooking\nAlways loyal\nLeave a ❤️ if you'd date me",
+      "Which animal matches your energy?\nPuppy 🐶\nWolf 🐺\nTiger 🐯\nBear 🐻\nDon't lie 🫠",
+      "18\nLoves painting 🎨\nSoft & creative\nLooking for my muse\nLeave a ❤️ if you'd paint with me",
+      "19\nBookworm 📖\nCozy nights in\nNo drama\nDrop a 🤍 if you love reading too"
+    ],
+    FR: [
+      "Quel émoji es-tu ?\n8-10 cm 🦄\n11-13 cm 🐼\n14-17 cm 🦁\n18-22 cm 🦒\n22+ cm 🦍\nSois honnête 🫠",
+      "18 ans\nCélibataire\nPas de copain\nVeux des enfants\nLaisse un ❤️ si je suis ton style",
+      "19 ans\nCélibataire\nZéro prise de tête\nAime les balades de nuit\nCommente 🤍 si je te plais",
+      "Quelle est ton énergie ?\nDoux & timide 🧸\nFou & joueur 🔥\nCalme & fidèle 🌊\nRomantique 🌹\nSois honnête 👀",
+      "18 ans\n1m58 brune\nCélibataire\nCherche quelqu'un de vrai\nMets un 💋 si tu es d'accord",
+      "19 ans\nAucun ex\nAime cuisiner\nToujours fidèle\nLaisse un ❤️ si tu sortirais avec moi",
+      "Quel animal te correspond ?\nChiot 🐶\nLoup 🐺\nTigre 🐯\nOurs 🐻\nNe mens pas 🫠",
+      "18 ans\nPassionnée de peinture 🎨\nDouce & créative\nLaisse un ❤️ si tu peindrais avec moi",
+      "19 ans\nGrande lectrice 📖\nSoirées cocooning\nZéro prise de tête\nMets un 🤍 si tu aimes lire"
+    ]
+  };
+
+  const videoCtaContextLabels = {
+    US: { mirror: "mirror", bedroom: "bedroom", gym: "gym", shopping: "shopping", pool: "pool", shower: "shower", shooting: "shoot", car: "car", beach: "beach", cafe: "cafe", painting: "painting session", reading: "reading corner" },
+    FR: { mirror: "miroir", bedroom: "chambre", gym: "salle de sport", shopping: "shopping", pool: "piscine", shower: "douche", shooting: "shooting", car: "voiture", beach: "plage", cafe: "café", painting: "atelier peinture", reading: "coin lecture" }
+  };
+
+  const videoCtaClassicTemplates = {
+    US: [
+      ctx => `Say "hi" if im your type 🤍 🇺🇸`,
+      ctx => `Watch this 2-5 times to fix your algorithm :) 🔄 🇺🇸`,
+      ctx => `I promise you aren't depressed you just need a 5'1 brunette in your life 🇺🇸`,
+      ctx => `Be honest, would you stay with me at the ${ctx}? 👀 🇺🇸`,
+      ctx => `Stay a second and look at this ${ctx} view ✨ 🇺🇸`,
+      ctx => `Would you text me back if I sent you this ${ctx} clip? 💬 🇺🇸`,
+      ctx => `Rate this ${ctx} vibe from 1 to 10 🧸 🇺🇸`,
+      ctx => `I bet you can't scroll past without saying hi 🎀 🇺🇸`
+    ],
+    FR: [
+      ctx => `Dis "coucou" si je suis ton style 🤍 🇫🇷`,
+      ctx => `Regarde ça 2 à 5 fois pour régler ton algorithme :) 🔄 🇫🇷`,
+      ctx => `Promis tu n'es pas déprimé, il te faut juste une brune d'1m58 dans ta vie 🇫🇷`,
+      ctx => `Sois honnête, tu resterais avec moi au ${ctx} ? 👀 🇫🇷`,
+      ctx => `Reste une seconde et admire cette vue (${ctx}) ✨ 🇫🇷`,
+      ctx => `Tu me répondrais si je t'envoyais cette vidéo (${ctx}) ? 💬 🇫🇷`,
+      ctx => `Note cette ambiance (${ctx}) de 1 à 10 🧸 🇫🇷`,
+      ctx => `Je parie que tu ne peux pas passer sans dire bonjour 🎀 🇫🇷`
+    ]
+  };
+
+  const shortStoryTitles = {
+    US: ["I'm here", "It's here", "Look here", "Come here", "Peek here", "Check this", "See this", "Look now", "Stay here", "Right here", "Watch this", "Come see", "Swipe up", "Don't miss", "Here now"],
+    FR: ["Je suis là", "C'est ici", "Regarde ici", "Viens ici", "Jette un œil", "Vois ça", "Regarde maintenant", "Reste ici", "Juste là", "Regarde ça", "Viens voir", "Ne rate pas", "Ici maintenant"]
+  };
+
+  function randomFrom(a){return a[Math.floor(Math.random()*a.length)]}
+  function esc(s){return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}
+  function capitalizeFirst(str){ return str ? str.charAt(0).toUpperCase() + str.slice(1) : ""; }
+
+  window.show = function(id, text){
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.innerHTML = '<span class="copy-text">' + esc(text).replace(/\n/g, "<br>") + '</span><button class="copy" type="button" aria-label="Copier" title="Copier" onclick="copyFromElement(this)">⧉</button>';
+  };
+
+  /* ANIMATIONS VARIÉES DE COPIE */
+  const copyFeedbackAnimations = [
+    "Copié ! 👍", "Parfait ! 👌", "C'est fait ! 😊", "Validé ! ✨", "Top ! 🤩", "Super ! 🙌", "Prêt ! 😉"
+  ];
+
+  function runCopyAnimation(btn, text){
+    const feedback = randomFrom(copyFeedbackAnimations);
+    const finish = () => {
+      btn.classList.remove("copied");
+      void btn.offsetWidth;
+      btn.classList.add("copied");
+      btn.textContent = feedback;
+      btn.title = feedback;
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.textContent = "⧉";
+        btn.title = "Copier à nouveau";
+      }, 2500);
+    };
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(finish).catch(() => fallbackCopy(text, finish));
+    } else {
+      fallbackCopy(text, finish);
+    }
+  }
+
+  window.copyQuickLink = function(btn){
+    const text = quickLinkInput ? quickLinkInput.value : "";
+    runCopyAnimation(btn, text);
+  };
+
+  window.copyFromElement = function(btn){
+    const holder = btn.parentElement.querySelector(".copy-text");
+    const text = holder ? holder.innerText : "";
+    runCopyAnimation(btn, text);
+  };
+
+  function fallbackCopy(text, finish){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try{ document.execCommand("copy"); } catch(e){}
+    ta.remove();
+    finish();
+  }
+
+  /* =========================================================================
+     GESTION DU SWITCH DE LANGUE US / FR
+     ========================================================================= */
+  function setLanguageMode(lang) {
+    currentLang = lang;
+    const switcher = document.getElementById("langSwitcher");
+    const btnUS = document.getElementById("btnModeUS");
+    const btnFR = document.getElementById("btnModeFR");
+    const notice = document.getElementById("modeNotice");
+
+    switcher.setAttribute("data-lang", lang);
+    btnUS.classList.toggle("active", lang === "US");
+    btnFR.classList.toggle("active", lang === "FR");
+
+    const activeBtn = lang === "US" ? btnUS : btnFR;
+    const flagEl = activeBtn.querySelector(".flag-icon");
+    flagEl.style.animation = "none";
+    void flagEl.offsetWidth;
+    flagEl.style.animation = "";
+
+    loadQuickLinkForLang(lang);
+
+    if (lang === "US") {
+      notice.innerHTML = '<b>Mode actif : 🇺🇸 États-Unis (Anglais)</b> — Prénoms US rares, villes américaines, #USA🇺🇸 en 1er hashtag et lien US prêt à copier.';
+      document.getElementById("titleIdentity").textContent = "Prénom Américain Rare";
+      document.getElementById("descIdentity").textContent = "Génère un prénom US rare unique (sans répétition) et le synchronise avec la Bio.";
+      document.getElementById("titleQuickLink").textContent = "🔗 Lien Direct à Copier (Mode US 🇺🇸)";
+      document.getElementById("sectionContentTitle").textContent = "Contenu Instagram (🇺🇸 Anglais)";
+      document.getElementById("descBio").textContent = "Format Prénom Stylisé + Ornements (sans drapeau) ou Classique Ville 🇺🇸 + Âge + Kaomoji.";
+      document.getElementById("descCaption").textContent = "20 phrases uniques par décor + 5 hashtags avec #USA🇺🇸 en 1er (sans espace).";
+    } else {
+      notice.innerHTML = '<b>Mode actif : 🇫🇷 France / Belgique (Français)</b> — Prénoms FR rares, villes FR/BE (🇫🇷/🇧🇪), #FR🇫🇷 en 1er hashtag et lien FR prêt à copier.';
+      document.getElementById("titleIdentity").textContent = "Prénom Français Rare";
+      document.getElementById("descIdentity").textContent = "Génère un prénom FR rare unique (sans répétition) et le synchronise avec la Bio.";
+      document.getElementById("titleQuickLink").textContent = "🔗 Lien Direct à Copier (Mode FR 🇫🇷)";
+      document.getElementById("sectionContentTitle").textContent = "Contenu Instagram (🇫🇷 Français / Belgique)";
+      document.getElementById("descBio").textContent = "Format Prénom Stylisé + Ornements (sans drapeau) ou Classique Ville 🇫🇷/🇧🇪 + Âge + Kaomoji.";
+      document.getElementById("descCaption").textContent = "20 phrases uniques par décor + 5 hashtags avec #FR🇫🇷 en 1er (sans espace).";
+    }
+
+    document.querySelectorAll(".card").forEach(card => {
+      card.classList.remove("mode-flash");
+      void card.offsetWidth;
+      card.classList.add("mode-flash");
+    });
+
+    generateIdentity();
+    generateBio(true);
+    generateCaption();
+    generateCTA();
+    generateStory();
+    generateVideoCta();
+  }
+
+  document.getElementById("btnModeUS").addEventListener("click", () => setLanguageMode("US"));
+  document.getElementById("btnModeFR").addEventListener("click", () => setLanguageMode("FR"));
+
+  /* =========================================================================
+     FONCTIONS DE GÉNÉRATION
+     ========================================================================= */
+  window.generateIdentity = function(){ 
+    const name = getNextRareName(currentLang);
+    show("identity", name);
+    if(document.getElementById("bioStyle").value === "aesthetic" && document.getElementById("bio").innerText !== "—") {
+      generateBio(true);
+    }
+  };
+
+  window.generateBio = function(keepCurrentName = false){
+    const style = document.getElementById("bioStyle").value;
+    
+    if (style === "aesthetic") {
+      const nameToUse = keepCurrentName ? currentActiveName[currentLang] : getNextRareName(currentLang);
+      show("identity", nameToUse);
+
+      let fontChoice = document.getElementById("bioFontStyle").value;
+      if (fontChoice === "random") {
+        fontChoice = randomFrom(["script", "gothic", "boldItalic", "blue"]);
+      }
+      const stylizedName = stylizeText(nameToUse, fontChoice);
+      const topEmoji = randomFrom(aestheticEmojis);
+      const midLine = randomFrom(aestheticMiddleLines[currentLang]);
+      const bottomOrnament = randomFrom(aestheticOrnaments);
+
+      const bioOutput = `${stylizedName} ${topEmoji}\n   ${midLine}\n${bottomOrnament}`;
+      show("bio", bioOutput);
+    } else {
+      const loc = currentLang === "US" ? randomFrom(usLocations) : randomFrom(frBeLocations);
+      const age = Math.floor(Math.random() * 3) + 18;
+      const emoji = randomFrom(bioAgeEmojis);
+      const hook = randomFrom(bioHooks[currentLang]);
+      const kao = randomFrom(kaomojis);
+      const bioOutput = `${loc}\n${age} ${emoji}\n${hook} ${kao}`;
+      show("bio", bioOutput);
+    }
+  };
+
+  window.generateCaption = function(){
+    const contextKey = document.getElementById("captionContext").value;
+    const mode = document.getElementById("captionTheme").value;
+    const actionMode = document.getElementById("captionAction").value;
+
+    const firstTag = currentLang === "US" ? "#USA🇺🇸" : "#FR🇫🇷";
+    const langActions = actionMap[currentLang];
+    const langCities = citiesPool[currentLang];
+    const langGeneralTags = generalHashtags[currentLang];
+
+    if(mode === "viral_capture"){
+      const otherTags = [...randomFrom(Object.values(langActions)).tags.slice(0, 3), randomFrom(langCities)];
+      const tagList = [firstTag, ...otherTags];
+      const bottomWord = randomFrom(viralBottomWords[currentLang]);
+      const result = `${tagList.join(" ")}\n.\n.\n.\n.\n.\n.\n.\n.\n.\n${bottomWord}`;
+      show("caption", result);
+    } else {
+      const poolSource = currentLang === "US" ? contextSentences20_US : contextSentences20_FR;
+      const contextPool = poolSource[contextKey] || poolSource.mirror;
+      const contextPrefix = randomFrom(contextPool);
+
+      let mainText = "";
+      if(mode === "self"){
+        mainText = randomFrom(capSelfFocused[currentLang]);
+      } else if(mode === "question" || (mode === "mixed" && Math.random() > 0.6)){
+        mainText = randomFrom(capQuestionsOpen[currentLang]) + " " + randomFrom(capQuestionsCore[currentLang]);
+      } else if(mode === "general" || (mode === "mixed" && Math.random() > 0.3)){
+        mainText = randomFrom(capOpeners[currentLang]) + " " + randomFrom(capSubjects[currentLang]) + " " + randomFrom(bioAgeEmojis);
+      } else {
+        mainText = randomFrom(capSelfFocused[currentLang]);
+      }
+
+      let selectedActionKey = actionMode === "mixed" ? randomFrom(["join", "text", "highlights", "follow"]) : actionMode;
+      const actData = langActions[selectedActionKey];
+      
+      const tagList = [firstTag, randomFrom(actData.tags), randomFrom(langCities), randomFrom(langGeneralTags), randomFrom(langCities)];
+
+      const result = `${contextPrefix} ${capitalizeFirst(mainText)} | ${actData.phrase} ${actData.emoji} ${tagList.join(" ")}`;
+      show("caption", result);
+    }
+  };
+
+  /* CTA 1 : Strict d'hier | CTA 2 : Combinatoire court pouvant s'assembler avec CTA 1 */
+  window.generateCTA = function(){
+    const first = randomFrom(strictCta1List[currentLang]);
+    const second = capitalizeFirst(generateCombinatorialCTA2(currentLang));
+    show("cta1", first);
+    show("cta2", second);
+  };
+
+  window.generateStory = function(){ 
+    show("story", capitalizeFirst(randomFrom(shortStoryTitles[currentLang]))); 
+  };
+
+  /* CTA VIDÉO & HOOKS VIRAUX */
+  window.generateVideoCta = function(){
+    const hookStyle = document.getElementById("videoHookStyle").value;
+    if (hookStyle === "viral_list") {
+      const hookText = randomFrom(viralMultiLineHooks[currentLang]);
+      show("videoCta", hookText);
+    } else {
+      const ctxKey = document.getElementById("videoCtaContext").value;
+      const ctxWord = videoCtaContextLabels[currentLang][ctxKey] || "mirror";
+      const tpl = randomFrom(videoCtaClassicTemplates[currentLang]);
+      show("videoCta", capitalizeFirst(tpl(ctxWord)));
+    }
+  };
+
+  window.generatePassword = function(){
+    const upper="ABCDEFGHIJKLMNOPQRSTUVWXYZ",lower="abcdefghijklmnopqrstuvwxyz",nums="0123456789",symbols="!@#$%^&*_-+=?",all=upper+lower+nums+symbols,random=x=>x[Math.floor(Math.random()*x.length)],len=8+Math.floor(Math.random()*5);
+    let chars=[random(upper),random(lower),random(nums),random(symbols)];while(chars.length<len)chars.push(random(all));chars.sort(()=>Math.random()-0.5);
+    show("password", chars.join(""));
+  };
+
+  document.getElementById("btnIdentity").addEventListener("click", generateIdentity);
+  document.getElementById("btnPassword").addEventListener("click", generatePassword);
+  document.getElementById("btnBio").addEventListener("click", () => generateBio(false));
+  document.getElementById("btnCaption").addEventListener("click", generateCaption);
+  document.getElementById("btnCta").addEventListener("click", generateCTA);
+  document.getElementById("btnStory").addEventListener("click", generateStory);
+  document.getElementById("btnVideoCta").addEventListener("click", generateVideoCta);
+
+  /* FOND IA ANIMÉ */
+  const canvas = document.getElementById("aiCanvas");
+  if(canvas){
+    const ctx = canvas.getContext("2d");
+    const label = document.getElementById("bgLabel");
+    const changeBtn = document.getElementById("changeAiBg");
+
+    let W=innerWidth, H=innerHeight, dpr=Math.min(devicePixelRatio||1,2), start=performance.now();
+    let currentScene = 0;
+
+    function resize(){
+      W=innerWidth; H=innerHeight; dpr=Math.min(devicePixelRatio||1,2);
+      canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    addEventListener("resize",resize); resize();
+
+    const aiScenes = [
+      {
+        name: "IA : Nébuleuse Cosmique & Étoiles Filantes",
+        theme: { bg: "#030712", text: "#f8fafc", card: "rgba(10, 18, 38, 0.84)", line: "rgba(56, 189, 248, 0.35)", soft: "rgba(15, 30, 60, 0.5)", accent: "#38bdf8", muted: "#bae6fd" },
+        draw: (t) => {
+          ctx.fillStyle = "#020617"; ctx.fillRect(0,0,W,H);
+          for(let i=0; i<60; i++){
+            let px = (Math.sin(i * 123 + t * 0.0003) * 0.5 + 0.5) * W;
+            let py = (Math.cos(i * 456 + t * 0.0002) * 0.5 + 0.5) * H;
+            let r = (i % 3) + 1;
+            ctx.fillStyle = i % 2 === 0 ? "rgba(56, 189, 248, 0.8)" : "rgba(244, 114, 182, 0.8)";
+            ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fill();
+          }
+        }
+      },
+      {
+        name: "IA : Forêt Lumineuse & Particules Vertes",
+        theme: { bg: "#022c22", text: "#ecfdf5", card: "rgba(5, 46, 34, 0.84)", line: "rgba(52, 211, 153, 0.35)", soft: "rgba(6, 78, 59, 0.5)", accent: "#34d399", muted: "#a7f3d0" },
+        draw: (t) => {
+          const grad = ctx.createLinearGradient(0,0,0,H);
+          grad.addColorStop(0, "#022c22"); grad.addColorStop(1, "#064e3b");
+          ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+          for(let i=0; i<45; i++){
+            let x = (i * 45 + Math.sin(t*0.001 + i)*20) % W;
+            let y = (H - (t * 0.2 + i * 30) % H);
+            ctx.fillStyle = "rgba(52, 211, 153, 0.6)";
+            ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI*2); ctx.fill();
+          }
+        }
+      },
+      {
+        name: "IA : Vagues Océaniques & Profondeurs",
+        theme: { bg: "#082f49", text: "#f0f9ff", card: "rgba(12, 44, 88, 0.84)", line: "rgba(56, 189, 248, 0.35)", soft: "rgba(14, 116, 144, 0.5)", accent: "#0ea5e9", muted: "#7dd3fc" },
+        draw: (t) => {
+          const grad = ctx.createLinearGradient(0,0,0,H);
+          grad.addColorStop(0, "#082f49"); grad.addColorStop(1, "#0369a1");
+          ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+          ctx.strokeStyle = "rgba(125, 211, 252, 0.25)"; ctx.lineWidth = 2;
+          for(let i=0; i<6; i++){
+            ctx.beginPath();
+            for(let x=0; x<W; x+=20){
+              let y = H*0.5 + Math.sin(x*0.005 + t*0.0015 + i*0.8) * (40 + i*15);
+              if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+            }
+            ctx.stroke();
+          }
+        }
+      }
+    ];
+
+    function applyTheme(theme){
+      const root = document.documentElement;
+      root.style.setProperty('--bg', theme.bg);
+      root.style.setProperty('--text', theme.text);
+      root.style.setProperty('--card', theme.card);
+      root.style.setProperty('--line', theme.line);
+      root.style.setProperty('--soft', theme.soft);
+      root.style.setProperty('--accent', theme.accent);
+      root.style.setProperty('--muted', theme.muted);
+    }
+
+    function nextAiScene(){
+      currentScene = (currentScene + 1) % aiScenes.length;
+      if(label) label.textContent = "Fond IA : " + aiScenes[currentScene].name;
+      applyTheme(aiScenes[currentScene].theme);
+    }
+
+    if(changeBtn) changeBtn.addEventListener("click", nextAiScene);
+
+    function render(time){
+      const t = time - start;
+      ctx.clearRect(0,0,W,H);
+      aiScenes[currentScene].draw(t);
+      requestAnimationFrame(render);
+    }
+
+    applyTheme(aiScenes[0].theme);
+    if(label) label.textContent = "Fond IA : " + aiScenes[0].name;
+    setInterval(nextAiScene, 18000);
+    requestAnimationFrame(render);
+  }
+});
+</script>
+</body>
+</html>
